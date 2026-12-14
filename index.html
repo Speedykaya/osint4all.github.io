@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ProfitPilot - Dropshipping Agent</title>
+  <meta name="description" content="Ein lokaler Agent fuer Produktauswahl, Marge und einen getesteten Dropshipping-Startplan.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231f7a4d'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='38' font-family='Arial' font-weight='700' fill='white'%3EP%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#" aria-label="ProfitPilot Startseite">
+      <span class="brand-mark">P</span>
+      <span>ProfitPilot</span>
+    </a>
+    <nav aria-label="Hauptnavigation">
+      <button class="nav-item active" data-view="brief">Uebersicht</button>
+      <button class="nav-item" data-view="products">Produkte finden</button>
+      <button class="nav-item" data-view="calculator">Gewinnrechner</button>
+      <button class="nav-item" data-view="playbook">Startplan</button>
+    </nav>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">DROPSHIPPING OPERATIONS</p>
+        <h1 id="page-title">Dein Tagesauftrag</h1>
+      </div>
+      <button id="reset-data" class="button button-ghost" type="button">Zuruecksetzen</button>
+    </header>
+
+    <section class="view active" id="brief-view">
+      <div class="metric-grid">
+        <article class="metric-card">
+          <span>Testeinstellung</span>
+          <strong id="metric-budget">500 EUR</strong>
+          <small>Monatliches Werbebudget</small>
+        </article>
+        <article class="metric-card">
+          <span>Break-even CAC</span>
+          <strong id="metric-cac">-- EUR</strong>
+          <small>Max. zulassiger Neukundenpreis</small>
+        </article>
+        <article class="metric-card">
+          <span>Wunsch-Marge</span>
+          <strong id="metric-margin">30%</strong>
+          <small>Nach allen variablen Kosten</small>
+        </article>
+      </div>
+
+      <div class="panel-grid">
+        <article class="panel panel-wide">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">HEUTE PRIORITAET</p>
+              <h2 id="daily-headline">Validiere zuerst eine klare Problemloesung</h2>
+            </div>
+            <span class="status-dot">Bereit</span>
+          </div>
+          <ol class="action-list" id="daily-actions">
+            <li><label><input type="checkbox" data-task="niche"> Drei Zielgruppen mit konkretem Kaufproblem festlegen</label></li>
+            <li><label><input type="checkbox" data-task="quotes"> Zwei Lieferantenangebote mit Gesamtlandekosten vergleichen</label></li>
+            <li><label><input type="checkbox" data-task="creatives"> Drei einfache Video-Hooks fuer jeweils eine Variante testen</label></li>
+            <li><label><input type="checkbox" data-task="review"> Nach 20-30 Klicks oder bis 50 EUR nicht-reaktiv skalieren</label></li>
+          </ol>
+        </article>
+
+        <article class="panel">
+          <p class="eyebrow">GO/NO-GO CHECK</p>
+          <h2>Vor dem Einkauf pruefen</h2>
+          <ul class="check-list" id="go-check">
+            <li data-check="margin">Mindestmarge erreicht</li>
+            <li data-check="breakeven">Break-even berechenbar</li>
+            <li data-check="supplier">Lieferant verifiziert</li>
+            <li data-check="returns">Rueckgabeprozess definiert</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="view" id="products-view">
+      <div class="panel-grid">
+        <article class="panel panel-wide">
+          <p class="eyebrow">PRODUKT-BRIEF</p>
+          <h2>Eine Chance so schnell wie moeglich testbar machen</h2>
+          <form id="product-form" class="form-grid">
+            <label>Nische
+              <input name="niche" type="text" placeholder="z. B. mobile Fitnessgeraete" required>
+            </label>
+            <label>Zielproblem
+              <input name="problem" type="text" placeholder="z. B. Platzsparendes Training im Wohnmobil" required>
+            </label>
+            <label>Testbudget
+              <div class="input-suffix"><input name="budget" type="number" min="50" value="500"><span>EUR</span></div>
+            </label>
+            <label>Geschaetzter Verkaufspreis
+              <div class="input-suffix"><input name="price" type="number" min="1" step="0.01" value="49"><span>EUR</span></div>
+            </label>
+            <label>Gesamtlandekosten
+              <div class="input-suffix"><input name="cost" type="number" min="0" step="0.01" value="18"><span>EUR</span></div>
+            </label>
+            <label>Gewuenschte Marge
+              <div class="input-suffix"><input name="targetMargin" type="number" min="1" max="90" value="30"><span>%</span></div>
+            </label>
+            <button class="button button-primary" type="submit">Testplan erzeugen</button>
+          </form>
+        </article>
+        <article class="panel">
+          <p class="eyebrow">AGENT-OUTPUT</p>
+          <div id="product-output" class="output empty">
+            Noch kein Produktbrief erstellt.
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="view" id="calculator-view">
+      <article class="panel">
+        <p class="eyebrow">PRODUKT-OEKONOMIE</p>
+        <h2>Brutto- und Nettomarge berechnen</h2>
+        <form id="calculator-form" class="form-grid calculator-grid">
+          <label>Verkaufspreis
+            <div class="input-suffix"><input id="calc-price" type="number" min="0" step="0.01" value="49"><span>EUR</span></div>
+          </label>
+          <label>Produkt + Versand
+            <div class="input-suffix"><input id="calc-cost" type="number" min="0" step="0.01" value="18"><span>EUR</span></div>
+          </label>
+          <label>Zahlungsgebuehren
+            <div class="input-suffix"><input id="calc-fees" type="number" min="0" step="0.01" value="2"><span>EUR</span></div>
+          </label>
+          <label>Steuern / Reserve
+            <div class="input-suffix"><input id="calc-taxes" type="number" min="0" max="100" step="0.1" value="19"><span>%</span></div>
+          </label>
+        </form>
+
+        <div class="results-grid">
+          <div><span>Deckungsbeitrag</span><strong id="contribution">-- EUR</strong></div>
+          <div><span>Marge</span><strong id="margin-result">--%</strong></div>
+          <div><span>Max. CAC</span><strong id="cac-result">-- EUR</strong></div>
+          <div><span>Break-even Umsaetze</span><strong id="breakeven-result">--</strong></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="view" id="playbook-view">
+      <article class="panel">
+        <p class="eyebrow">7-TAGE STARTPLAN</p>
+        <h2>Von der Hypothese zum messbaren Test</h2>
+        <div class="timeline">
+          <button class="timeline-item" data-day="1"><span>01</span><div><strong>Nische und Kundengruppe</strong><small>Problem, Alternativen und Kaufmotiv festhalten</small></div></button>
+          <button class="timeline-item" data-day="2"><span>02</span><div><strong>Lieferanten vergleichen</strong><small>Preis, Transitzeit, Muster und Rueckgabe anfordern</small></div></button>
+          <button class="timeline-item" data-day="3"><span>03</span><div><strong>Muster bestellen</strong><small>Qualitaet, Verpackung und Echtdauer pruefen</small></div></button>
+          <button class="timeline-item" data-day="4"><span>04</span><div><strong>Landingpage bauen</strong><small>Ein Produkt, ein Problem, ein klarer CTA</small></div></button>
+          <button class="timeline-item" data-day="5"><span>05</span><div><strong>Drei Creatives starten</strong><small>Je Hook eine Variante, kleines Budget</small></div></button>
+          <button class="timeline-item" data-day="6"><span>06</span><div><strong>Messen und entscheiden</strong><small>CAC, Conversion und Rueckfragen auswerten</small></div></button>
+          <button class="timeline-item" data-day="7"><span>07</span><div><strong>Weiterbauen oder stoppen</strong><small>Nur profitable Variante mit klaren Daten skalieren</small></div></button>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
