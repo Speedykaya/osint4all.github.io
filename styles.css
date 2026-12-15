@@ -151,6 +151,18 @@ input[type="checkbox"] { accent-color: var(--green); }
 .compliance-fields legend { padding: 0 7px; color: var(--green); font-size: 12px; font-weight: 800; }
 .compliance-fields label { display: flex; gap: 8px; align-items: flex-start; color: #4e5d55; font-size: 13px; line-height: 1.35; cursor: pointer; }
 .compliance-fields input { accent-color: var(--green); }
+.muted-copy, .empty-note { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.campaign-form { margin-top: 20px; }
+.form-error { margin: 14px 0 0; color: #a32626; font-size: 13px; font-weight: 700; }
+.campaign-results { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 16px 0; }
+.campaign-history h2 { margin-bottom: 12px; }
+.table-wrap { overflow-x: auto; }
+.campaign-history table { width: 100%; border-collapse: collapse; text-align: left; }
+.campaign-history th, .campaign-history td { border-bottom: 1px solid var(--line); padding: 11px 9px; white-space: nowrap; font-size: 13px; }
+.campaign-history th { color: var(--muted); font-size: 11px; letter-spacing: 0.04em; }
+.campaign-history td:last-child, .campaign-history th:last-child { text-align: right; }
+.delete-campaign { border: 0; background: transparent; color: #a32626; cursor: pointer; font-weight: 800; }
+.decision-note { margin: 16px 0 0; border-radius: 8px; background: var(--green-soft); padding: 12px 14px; color: var(--green-dark); font-weight: 700; }
 
 .output { min-height: 280px; line-height: 1.65; }
 .output.empty { display: grid; min-height: 280px; place-items: center; color: var(--muted); text-align: center; }
@@ -163,6 +175,7 @@ input[type="checkbox"] { accent-color: var(--green); }
 .results-grid div { border: 1px solid var(--line); border-radius: 10px; padding: 15px; }
 .results-grid span { display: block; margin-bottom: 8px; color: var(--muted); font-size: 12px; }
 .results-grid strong { font-size: 20px; }
+.calculator-grid + .results-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
 .timeline { display: grid; }
 .timeline-item {
@@ -206,6 +219,7 @@ input[type="checkbox"] { accent-color: var(--green); }
   .nav-item { text-align: center; padding: 0 6px; }
   main { margin-left: 0; padding: 24px 18px; }
   .metric-grid, .panel-grid, .results-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .calculator-grid + .results-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .panel-wide { grid-column: 1 / -1; }
 }
 
