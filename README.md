@@ -1,6 +1,19 @@
 OSINT4ALL
 =========
 
+## PROFITPILOT
+
+ProfitPilot ist ein lokaler Dropshipping-Operations-Agent fuer:
+
+- Produkt- und Zielgruppen-Briefs
+- Deckungsbeitrag, Marge und maximale CAC
+- einen 7-Tage-Validierungsplan
+- Lieferanten-, Rueckgabe- und Werbeaussagen-Compliance vor dem Start
+
+Die Anwendung laeuft statisch ueber `index.html`. Fortschritt und Eingaben werden nur lokal im Browser per `localStorage` gespeichert.
+
+ProfitPilot gibt keine Gewinngarantie; Startentscheidungen bleiben bewusst von echten Margen, Lieferantenchecks und transparenten Werbeaussagen abhaengig.
+
 ## THROWAWAY CONTACT
 
 [10minutemail.com](https://10minutemail.com/)

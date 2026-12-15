@@ -1,4 +1,10 @@
-const state = JSON.parse(localStorage.getItem("profitpilot-state") || "{}");
+let state = {};
+try {
+  state = JSON.parse(localStorage.getItem("profitpilot-state") || "{}");
+} catch {
+  state = {};
+  localStorage.removeItem("profitpilot-state");
+}
 
 const eur = new Intl.NumberFormat("de-DE", {
   style: "currency",
@@ -65,21 +71,21 @@ document.querySelectorAll(".timeline-item").forEach((item) => {
     save();
     calculate();
   });
+});
 
-  const complianceInputs = [
-    ["check-supplier", "supplierVerified"],
-    ["check-returns", "returnsDefined"],
-    ["check-claims", "claimsVerified"],
-  ];
+const complianceInputs = [
+  ["check-supplier", "supplierVerified"],
+  ["check-returns", "returnsDefined"],
+  ["check-claims", "claimsVerified"],
+];
 
-  complianceInputs.forEach(([id, key]) => {
-    const input = document.getElementById(id);
-    input.checked = Boolean(state[key]);
-    input.addEventListener("change", () => {
-      state[key] = input.checked;
-      save();
-      calculate();
-    });
+complianceInputs.forEach(([id, key]) => {
+  const input = document.getElementById(id);
+  input.checked = Boolean(state[key]);
+  input.addEventListener("change", () => {
+    state[key] = input.checked;
+    save();
+    calculate();
   });
 });
 
