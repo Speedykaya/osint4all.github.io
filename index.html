@@ -17,6 +17,7 @@
     <nav aria-label="Hauptnavigation">
       <button class="nav-item active" data-view="brief">Uebersicht</button>
       <button class="nav-item" data-view="products">Produkte finden</button>
+      <button class="nav-item" data-view="campaigns">Kampagnen</button>
       <button class="nav-item" data-view="calculator">Gewinnrechner</button>
       <button class="nav-item" data-view="playbook">Startplan</button>
     </nav>
@@ -41,7 +42,7 @@
         <article class="metric-card">
           <span>Break-even CAC</span>
           <strong id="metric-cac">-- EUR</strong>
-          <small>Max. zulassiger Neukundenpreis</small>
+          <small>Deckungsbeitrag vor Werbung</small>
         </article>
         <article class="metric-card">
           <span>Wunsch-Marge</span>
@@ -146,9 +147,54 @@
         <div class="results-grid">
           <div><span>Deckungsbeitrag</span><strong id="contribution">-- EUR</strong></div>
           <div><span>Marge</span><strong id="margin-result">--%</strong></div>
-          <div><span>Max. CAC</span><strong id="cac-result">-- EUR</strong></div>
+          <div><span>Break-even CAC</span><strong id="cac-result">-- EUR</strong></div>
+          <div><span>CAC-Ziel (70%)</span><strong id="target-cac-result">-- EUR</strong></div>
           <div><span>Break-even Umsaetze</span><strong id="breakeven-result">--</strong></div>
         </div>
+      </article>
+    </section>
+
+    <section class="view" id="campaigns-view">
+      <article class="panel">
+        <p class="eyebrow">REALE KAMPAGNENDATEN</p>
+        <h2>Ergebnisse eintragen und Werbetests auswerten</h2>
+        <p class="muted-copy">Manuelle Eingabe, keine Verbindung zu Werbeplattformen. Der Gewinn ist eine Schaetzung vor Rueckgaben und Fixkosten.</p>
+        <form id="campaign-form" class="form-grid campaign-form">
+          <label>Datum
+            <input id="campaign-date" name="date" type="date" required>
+          </label>
+          <label>Werbeausgaben
+            <div class="input-suffix"><input name="spend" type="number" min="0" step="0.01" value="0" required><span>EUR</span></div>
+          </label>
+          <label>Klicks
+            <input name="clicks" type="number" min="0" step="1" value="0" required>
+          </label>
+          <label>Bestellungen
+            <input name="orders" type="number" min="0" step="1" value="0" required>
+          </label>
+          <label>Umsatz
+            <div class="input-suffix"><input name="revenue" type="number" min="0" step="0.01" value="0" required><span>EUR</span></div>
+          </label>
+          <button class="button button-primary" type="submit">Tag speichern</button>
+        </form>
+        <p id="campaign-error" class="form-error" role="alert" hidden></p>
+      </article>
+      <div class="results-grid campaign-results">
+        <div><span>Gemessener CAC</span><strong id="campaign-cac">--</strong></div>
+        <div><span>Conversion</span><strong id="campaign-conversion">--</strong></div>
+        <div><span>ROAS</span><strong id="campaign-roas">--</strong></div>
+        <div><span>Geschaetzter Gewinn nach Ads</span><strong id="campaign-profit">--</strong></div>
+      </div>
+      <article class="panel campaign-history">
+        <h2>Testhistorie</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Datum</th><th>Ausgaben</th><th>Klicks</th><th>Bestellungen</th><th>Umsatz</th><th>CAC</th><th>ROAS</th><th></th></tr></thead>
+            <tbody id="campaign-history-body"></tbody>
+          </table>
+        </div>
+        <p id="campaign-empty" class="empty-note">Noch keine Kampagnendaten erfasst.</p>
+        <p id="campaign-decision" class="decision-note" aria-live="polite">Erfasse Kampagnendaten fuer eine Auswertung.</p>
       </article>
     </section>
 

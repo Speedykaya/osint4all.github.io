@@ -1,8 +1,8 @@
 let state = {};
 try {
-  state = JSON.parse(localStorage.getItem("profitpilot-state") || "{}");
+  const savedState = JSON.parse(localStorage.getItem("profitpilot-state") || "{}");
+  if (savedState && typeof savedState === "object" && !Array.isArray(savedState)) state = savedState;
 } catch {
-  state = {};
   localStorage.removeItem("profitpilot-state");
 }
 
@@ -33,6 +33,7 @@ function showView(viewName) {
   const titles = {
     brief: "Dein Tagesauftrag",
     products: "Produkte finden",
+    campaigns: "Kampagnen auswerten",
     calculator: "Gewinnrechner",
     playbook: "Startplan",
   };
@@ -100,8 +101,10 @@ function calculate() {
 
   document.getElementById("contribution").textContent = eur.format(contribution);
   document.getElementById("margin-result").textContent = `${margin.toFixed(1)}%`;
-  document.getElementById("cac-result").textContent = eur.format(Math.max(0, contribution * 0.7));
-  document.getElementById("metric-cac").textContent = eur.format(Math.max(0, contribution * 0.7));
+  const targetCac = Math.max(0, contribution * 0.7);
+  document.getElementById("cac-result").textContent = eur.format(Math.max(0, contribution));
+  document.getElementById("target-cac-result").textContent = eur.format(targetCac);
+  document.getElementById("metric-cac").textContent = eur.format(Math.max(0, contribution));
   document.getElementById("breakeven-result").textContent = contribution > 0 ? Math.ceil(Number(state.product?.budget || 500) / contribution) : "--";
 
   document.getElementById("metric-margin").textContent = `${Number(state.product?.targetMargin || 30).toFixed(0)}%`;
@@ -120,6 +123,7 @@ function calculate() {
   state.calculation = { price, productCost, fees, taxRate, contribution, margin };
   save();
   if (state.product) renderProductOutput();
+  renderCampaigns();
 }
 
 function renderProductOutput() {
@@ -127,10 +131,9 @@ function renderProductOutput() {
   if (!product) return;
 
   const output = document.getElementById("product-output");
-  const fees = product.price * 0.029 + 0.35;
-  const taxReserve = product.price * 0.19;
-  const contribution = product.price - product.cost - fees - taxReserve;
-  const margin = product.price > 0 ? (contribution / product.price) * 100 : 0;
+  const calculation = state.calculation || {};
+  const contribution = Number(calculation.contribution) || 0;
+  const margin = Number(calculation.margin) || 0;
   const maxCac = contribution * 0.7;
   const estimatedOrders = maxCac > 0 ? Math.floor(product.budget / maxCac) : 0;
   const targetMet = margin >= product.targetMargin;
@@ -143,7 +146,8 @@ function renderProductOutput() {
     <span>Konkretes Problem: ${escapeHtml(product.problem)}</span>
     <ul>
       <li>Geschaetzte Deckungsspanne: ${margin.toFixed(1)}%</li>
-      <li>Empfohlene CAC-Grenze: ${eur.format(maxCac)}</li>
+      <li>Break-even CAC: ${eur.format(Math.max(0, contribution))}</li>
+      <li>Konservatives CAC-Ziel: ${eur.format(maxCac)}</li>
       <li>Mit dem Testbudget moeglich: ca. ${estimatedOrders} Bestellungen</li>
       <li>Entscheidung: ${readyToStart ? "Klar zum begrenzten Test" : "Noch nicht starten - Go/No-Go-Kriterien erfuellen"}</li>
     </ul>
@@ -158,6 +162,125 @@ function renderProductOutput() {
   document.getElementById("readiness-status").classList.toggle("go", readyToStart);
 }
 
+function renderCampaigns() {
+  const campaigns = Array.isArray(state.campaigns) ? state.campaigns : [];
+  const totals = campaigns.reduce((sum, campaign) => ({
+    spend: sum.spend + campaign.spend,
+    clicks: sum.clicks + campaign.clicks,
+    orders: sum.orders + campaign.orders,
+    revenue: sum.revenue + campaign.revenue,
+  }), { spend: 0, clicks: 0, orders: 0, revenue: 0 });
+  const calculation = state.calculation || {};
+  const allHaveEconomics = campaigns.length > 0 && campaigns.every((campaign) => campaign.economics);
+  const estimatedProfit = allHaveEconomics
+    ? campaigns.reduce((sum, campaign) => sum + campaign.revenue
+      - campaign.orders * (campaign.economics.productCost + campaign.economics.feePerOrder)
+      - campaign.revenue * campaign.economics.taxRate / 100
+      - campaign.spend, 0)
+    : null;
+
+  document.getElementById("campaign-cac").textContent = totals.orders > 0 ? eur.format(totals.spend / totals.orders) : "--";
+  document.getElementById("campaign-conversion").textContent = totals.clicks > 0 ? `${(totals.orders / totals.clicks * 100).toFixed(2)}%` : "--";
+  document.getElementById("campaign-roas").textContent = totals.spend > 0 ? `${(totals.revenue / totals.spend).toFixed(2)}x` : "--";
+  document.getElementById("campaign-profit").textContent = estimatedProfit === null ? "--" : eur.format(estimatedProfit);
+
+  const body = document.getElementById("campaign-history-body");
+  body.replaceChildren();
+  campaigns.slice().sort((a, b) => b.date.localeCompare(a.date)).forEach((campaign) => {
+    const row = document.createElement("tr");
+    const values = [
+      campaign.date,
+      eur.format(campaign.spend),
+      String(campaign.clicks),
+      String(campaign.orders),
+      eur.format(campaign.revenue),
+      campaign.orders > 0 ? eur.format(campaign.spend / campaign.orders) : "--",
+      campaign.spend > 0 ? `${(campaign.revenue / campaign.spend).toFixed(2)}x` : "--",
+    ];
+    values.forEach((value) => {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.append(cell);
+    });
+    const actionCell = document.createElement("td");
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "delete-campaign";
+    deleteButton.type = "button";
+    deleteButton.dataset.campaignId = campaign.id;
+    deleteButton.textContent = "Loeschen";
+    deleteButton.setAttribute("aria-label", `Kampagnendaten vom ${campaign.date} loeschen`);
+    actionCell.append(deleteButton);
+    row.append(actionCell);
+    body.append(row);
+  });
+
+  document.getElementById("campaign-empty").hidden = campaigns.length > 0;
+  const decision = document.getElementById("campaign-decision");
+  const price = Number(calculation.price) || 0;
+  const contribution = Number(calculation.contribution) || 0;
+  const targetCac = contribution * 0.7;
+  if (!campaigns.length) {
+    decision.textContent = "Erfasse Kampagnendaten fuer eine Auswertung.";
+  } else if (!price || contribution <= 0) {
+    decision.textContent = "Lege zuerst ein Produkt mit positivem Deckungsbeitrag an. Der Gewinn kann sonst nicht sinnvoll geschaetzt werden.";
+  } else if (!totals.orders) {
+    decision.textContent = "Noch keine Bestellungen erfasst. Nicht automatisch weiter skalieren; pruefe Zielgruppe, Angebot und Checkout.";
+  } else if (!campaigns.every((campaign) => campaign.economics)) {
+    decision.textContent = "Lege zuerst dein Produkt an. Ohne Produktkosten ist keine sinnvolle Gewinnschaetzung moeglich.";
+  } else {
+    const cac = totals.spend / totals.orders;
+    if (cac > contribution) {
+      decision.textContent = "CAC liegt ueber dem Break-even. Werbeausgaben pausieren und Angebot oder Kampagne pruefen.";
+    } else if (cac <= targetCac) {
+      decision.textContent = "CAC liegt im konservativen Zielbereich. Erst nach ausreichenden Daten vorsichtig weiter testen.";
+    } else {
+      decision.textContent = "CAC ist unter Break-even, aber ueber dem Zielwert. Daten weiter beobachten und nicht aggressiv skalieren.";
+    }
+  }
+}
+
+document.getElementById("campaign-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  if (!form.reportValidity()) return;
+
+  const data = new FormData(form);
+  const campaign = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    date: String(data.get("date")),
+    spend: Number(data.get("spend")),
+    clicks: Number(data.get("clicks")),
+    orders: Number(data.get("orders")),
+    revenue: Number(data.get("revenue")),
+    economics: state.product && state.calculation ? {
+      productCost: Number(state.calculation.productCost),
+      feePerOrder: Number(state.calculation.fees),
+      taxRate: Number(state.calculation.taxRate),
+    } : null,
+  };
+  const error = document.getElementById("campaign-error");
+  if (!Array.isArray(state.campaigns)) state.campaigns = [];
+  if (campaign.orders > 0 && campaign.revenue <= 0) {
+    error.textContent = "Bei erfassten Bestellungen muss der Umsatz groesser als 0 sein.";
+    error.hidden = false;
+    return;
+  }
+  error.hidden = true;
+  state.campaigns ||= [];
+  state.campaigns.push(campaign);
+  save();
+  renderCampaigns();
+  toast("Kampagnentag gespeichert");
+});
+
+document.getElementById("campaign-history-body").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-campaign-id]");
+  if (!button) return;
+  state.campaigns = (state.campaigns || []).filter((campaign) => campaign.id !== button.dataset.campaignId);
+  save();
+  renderCampaigns();
+});
+
 ["calc-price", "calc-cost", "calc-fees", "calc-taxes"].forEach((id) => {
   document.getElementById(id).addEventListener("input", calculate);
 });
@@ -170,6 +293,10 @@ document.getElementById("product-form").addEventListener("submit", (event) => {
   product.price = Number(product.price);
   product.cost = Number(product.cost);
   product.targetMargin = Number(product.targetMargin);
+  if (![product.budget, product.price, product.cost, product.targetMargin].every(Number.isFinite)) {
+    toast("Bitte pruefe alle Zahlenfelder.");
+    return;
+  }
 
   state.product = product;
   save();
@@ -211,6 +338,7 @@ document.getElementById("export-report").addEventListener("click", () => {
       claimsVerified: Boolean(state.claimsVerified),
     },
     tasks: state.tasks || {},
+    campaigns: state.campaigns || [],
   };
   const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -227,10 +355,21 @@ if (state.product) {
   for (const [key, value] of Object.entries(state.product)) {
     if (form.elements[key]) form.elements[key].value = value;
   }
-  document.getElementById("calc-price").value = state.product.price;
-  document.getElementById("calc-cost").value = state.product.cost;
+  document.getElementById("calc-price").value = state.calculation?.price ?? state.product.price;
+  document.getElementById("calc-cost").value = state.calculation?.productCost ?? state.product.cost;
   document.getElementById("metric-budget").textContent = eur.format(state.product.budget);
   document.getElementById("metric-margin").textContent = `${state.product.targetMargin}%`;
 }
 
+if (state.calculation) {
+  document.getElementById("calc-price").value = state.calculation.price;
+  document.getElementById("calc-cost").value = state.calculation.productCost;
+  document.getElementById("calc-fees").value = state.calculation.fees;
+  document.getElementById("calc-taxes").value = state.calculation.taxRate;
+}
+
+const today = new Date();
+today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
+document.getElementById("campaign-date").value = today.toISOString().slice(0, 10);
 calculate();
+renderCampaigns();
