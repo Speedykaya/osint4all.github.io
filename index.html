@@ -75,6 +75,7 @@
             <li data-check="breakeven">Break-even berechenbar</li>
             <li data-check="supplier">Lieferant verifiziert</li>
             <li data-check="returns">Rueckgabeprozess definiert</li>
+            <li data-check="claims">Werbeaussagen geprueft</li>
           </ul>
         </article>
       </div>
@@ -106,6 +107,12 @@
             </label>
             <button class="button button-primary" type="submit">Testplan erzeugen</button>
           </form>
+          <fieldset class="compliance-fields">
+            <legend>Vor dem Start bestaetigen</legend>
+            <label><input id="check-supplier" type="checkbox"> Lieferant, USt-ID und Muster geprueft</label>
+            <label><input id="check-returns" type="checkbox"> Rueckgabe- und Reklamationsprozess definiert</label>
+            <label><input id="check-claims" type="checkbox"> Keine irrefuehrenden oder unbelegten Werbeaussagen</label>
+          </fieldset>
         </article>
         <article class="panel">
           <p class="eyebrow">AGENT-OUTPUT</p>

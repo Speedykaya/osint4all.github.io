@@ -138,6 +138,18 @@ input[type="checkbox"] { accent-color: var(--green); }
 .input-suffix input { padding-right: 48px; }
 .input-suffix span { position: absolute; right: 12px; top: 13px; color: var(--muted); font-size: 12px; }
 .form-grid .button { align-self: end; width: fit-content; }
+.compliance-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+}
+.compliance-fields legend { padding: 0 7px; color: var(--green); font-size: 12px; font-weight: 800; }
+.compliance-fields label { display: flex; gap: 8px; align-items: flex-start; color: #4e5d55; font-size: 13px; line-height: 1.35; cursor: pointer; }
+.compliance-fields input { accent-color: var(--green); }
 
 .output { min-height: 280px; line-height: 1.65; }
 .output.empty { display: grid; min-height: 280px; place-items: center; color: var(--muted); text-align: center; }
@@ -202,4 +214,5 @@ input[type="checkbox"] { accent-color: var(--green); }
   .metric-grid, .panel-grid, .form-grid, .results-grid { grid-template-columns: 1fr; }
   .panel-wide { grid-column: auto; }
   .panel-heading { gap: 12px; }
+  .compliance-fields { grid-template-columns: 1fr; }
 }

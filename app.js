@@ -65,6 +65,22 @@ document.querySelectorAll(".timeline-item").forEach((item) => {
     save();
     calculate();
   });
+
+  const complianceInputs = [
+    ["check-supplier", "supplierVerified"],
+    ["check-returns", "returnsDefined"],
+    ["check-claims", "claimsVerified"],
+  ];
+
+  complianceInputs.forEach(([id, key]) => {
+    const input = document.getElementById(id);
+    input.checked = Boolean(state[key]);
+    input.addEventListener("change", () => {
+      state[key] = input.checked;
+      save();
+      calculate();
+    });
+  });
 });
 
 function calculate() {
@@ -89,9 +105,45 @@ function calculate() {
   document.querySelector('[data-check="breakeven"]').classList.toggle("pass", contribution > 0);
   document.querySelector('[data-check="supplier"]').classList.toggle("pass", Boolean(state.supplierVerified));
   document.querySelector('[data-check="returns"]').classList.toggle("pass", Boolean(state.returnsDefined));
+  document.querySelector('[data-check="claims"]').classList.toggle("pass", Boolean(state.claimsVerified));
+
+  document.getElementById("check-supplier").checked = Boolean(state.supplierVerified);
+  document.getElementById("check-returns").checked = Boolean(state.returnsDefined);
+  document.getElementById("check-claims").checked = Boolean(state.claimsVerified);
 
   state.calculation = { price, productCost, fees, taxRate, contribution, margin };
   save();
+  if (state.product) renderProductOutput();
+}
+
+function renderProductOutput() {
+  const product = state.product;
+  if (!product) return;
+
+  const output = document.getElementById("product-output");
+  const fees = product.price * 0.029 + 0.35;
+  const taxReserve = product.price * 0.19;
+  const contribution = product.price - product.cost - fees - taxReserve;
+  const margin = product.price > 0 ? (contribution / product.price) * 100 : 0;
+  const maxCac = contribution * 0.7;
+  const estimatedOrders = maxCac > 0 ? Math.floor(product.budget / maxCac) : 0;
+  const targetMet = margin >= product.targetMargin;
+  const complianceMet = Boolean(state.supplierVerified && state.returnsDefined && state.claimsVerified);
+  const readyToStart = targetMet && contribution > 0 && complianceMet;
+
+  output.className = "output";
+  output.innerHTML = `
+    <strong>${escapeHtml(product.niche)}</strong>
+    <span>Konkretes Problem: ${escapeHtml(product.problem)}</span>
+    <ul>
+      <li>Geschaetzte Deckungsspanne: ${margin.toFixed(1)}%</li>
+      <li>Empfohlene CAC-Grenze: ${eur.format(maxCac)}</li>
+      <li>Mit dem Testbudget moeglich: ca. ${estimatedOrders} Bestellungen</li>
+      <li>Entscheidung: ${readyToStart ? "Klar zum begrenzten Test" : "Noch nicht starten - Go/No-Go-Kriterien erfuellen"}</li>
+    </ul>
+    <strong>Naechster Schritt</strong>
+    <span>Zwei Angebote einholen, Muster bestellen und vor dem Ad-Test Versandzeit, Qualitaet und Rueckgabe schriftlich bestaetigen.</span>
+  `;
 }
 
 ["calc-price", "calc-cost", "calc-fees", "calc-taxes"].forEach((id) => {
@@ -107,37 +159,17 @@ document.getElementById("product-form").addEventListener("submit", (event) => {
   product.cost = Number(product.cost);
   product.targetMargin = Number(product.targetMargin);
 
-  const fees = product.price * 0.029 + 0.35;
-  const taxReserve = product.price * 0.19;
-  const contribution = product.price - product.cost - fees - taxReserve;
-  const margin = product.price > 0 ? (contribution / product.price) * 100 : 0;
-  const maxCac = contribution * 0.7;
-  const estimatedOrders = maxCac > 0 ? Math.floor(product.budget / maxCac) : 0;
-  const targetMet = margin >= product.targetMargin;
-
   state.product = product;
   save();
 
+  const fees = product.price * 0.029 + 0.35;
   document.getElementById("calc-price").value = product.price;
   document.getElementById("calc-cost").value = product.cost;
   document.getElementById("calc-fees").value = fees.toFixed(2);
   document.getElementById("calc-taxes").value = "19";
   calculate();
 
-  const output = document.getElementById("product-output");
-  output.className = "output";
-  output.innerHTML = `
-    <strong>${escapeHtml(product.niche)}</strong>
-    <span>Konkretes Problem: ${escapeHtml(product.problem)}</span>
-    <ul>
-      <li>Geschaetzte Deckungsspanne: ${margin.toFixed(1)}%</li>
-      <li>Empfohlene CAC-Grenze: ${eur.format(maxCac)}</li>
-      <li>Mit dem Testbudget moeglich: ca. ${estimatedOrders} Bestellungen</li>
-      <li>Entscheidung: ${targetMet ? "Marge erreicht" : "Nicht starten - Marge verbessern"}</li>
-    </ul>
-    <strong>Naechster Schritt</strong>
-    <span>Zwei Angebote einholen, Muster bestellen und vor dem Ad-Test Versandzeit, Qualitaet und Rueckgabe schriftlich bestaetigen.</span>
-  `;
+  renderProductOutput();
   toast("Testplan erzeugt");
 });
 
