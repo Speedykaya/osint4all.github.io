@@ -34,6 +34,7 @@ function showView(viewName) {
     brief: "Dein Tagesauftrag",
     products: "Produkte finden",
     campaigns: "Kampagnen auswerten",
+    fusion: "Agenten-Fusion",
     calculator: "Gewinnrechner",
     playbook: "Startplan",
   };
@@ -171,15 +172,17 @@ function renderCampaigns() {
     revenue: sum.revenue + campaign.revenue,
   }), { spend: 0, clicks: 0, orders: 0, revenue: 0 });
   const calculation = state.calculation || {};
-  const allHaveEconomics = campaigns.length > 0 && campaigns.every((campaign) => campaign.economics);
-  const estimatedProfit = allHaveEconomics
+  const allHaveCostInputs = campaigns.length > 0 && campaigns.every((campaign) => getCampaignCostInputs(campaign));
+  const estimatedProfit = allHaveCostInputs
     ? campaigns.reduce((sum, campaign) => sum + campaign.revenue
       - campaign.orders * (campaign.economics.productCost + campaign.economics.feePerOrder)
       - campaign.revenue * campaign.economics.taxRate / 100
       - campaign.spend, 0)
     : null;
-  const totalBreakEvenSpend = allHaveEconomics
-    ? campaigns.reduce((sum, campaign) => sum + campaign.orders * campaign.economics.breakEvenCac, 0)
+  const campaignBreakEvensReady = campaigns.length > 0 && campaigns.every((campaign) =>
+    getCampaignCostInputs(campaign) && (campaign.orders === 0 || getCampaignBreakEvenCac(campaign) !== null));
+  const totalBreakEvenSpend = campaignBreakEvensReady
+    ? campaigns.reduce((sum, campaign) => sum + campaign.orders * (getCampaignBreakEvenCac(campaign) || 0), 0)
     : 0;
   const totalTargetSpend = totalBreakEvenSpend * 0.7;
   const weightedBreakEvenCac = totals.orders > 0 ? totalBreakEvenSpend / totals.orders : 0;
@@ -224,7 +227,8 @@ function renderCampaigns() {
   const decision = document.getElementById("campaign-decision");
   if (!campaigns.length) {
     decision.textContent = "Erfasse Kampagnendaten fuer eine Auswertung.";
-  } else if (!allHaveEconomics || campaigns.some((campaign) => campaign.economics.breakEvenCac <= 0)) {
+  } else if (!campaignBreakEvensReady || campaigns.some((campaign) =>
+    campaign.orders > 0 && getCampaignBreakEvenCac(campaign) <= 0)) {
     decision.textContent = "Lege zuerst ein Produkt mit positivem Deckungsbeitrag an. Der Gewinn kann sonst nicht sinnvoll geschaetzt werden.";
   } else if (!totals.orders) {
     decision.textContent = "Noch keine Bestellungen erfasst. Nicht automatisch weiter skalieren; pruefe Zielgruppe, Angebot und Checkout.";
@@ -238,6 +242,110 @@ function renderCampaigns() {
       decision.textContent = "CAC ist unter Break-even, aber ueber dem Zielwert. Daten weiter beobachten und nicht aggressiv skalieren.";
     }
   }
+  renderAgentFusion();
+}
+
+function renderAgentFusion() {
+  const product = state.product;
+  const calculation = state.calculation || {};
+  const campaigns = Array.isArray(state.campaigns) ? state.campaigns : [];
+  const economicsReady = Boolean(product && Number(calculation.contribution) > 0);
+  const margin = Number(calculation.margin) || 0;
+  const targetMargin = Number(product?.targetMargin) || 0;
+  const marginPass = economicsReady && margin >= targetMargin;
+  const complianceChecks = [state.supplierVerified, state.returnsDefined, state.claimsVerified];
+  const complianceCount = complianceChecks.filter(Boolean).length;
+  const compliancePass = complianceCount === complianceChecks.length;
+
+  setAgentStatus("agent-economics-status", economicsReady ? (marginPass ? "Pass" : "Pruefen") : "Wartet",
+    economicsReady ? (marginPass ? "pass" : "warn") : "");
+  document.getElementById("agent-economics-detail").textContent = economicsReady
+    ? `Deckungsbeitrag ${eur.format(calculation.contribution)}; Marge ${margin.toFixed(1)}% bei Ziel ${targetMargin.toFixed(0)}%.`
+    : "Erstelle einen Produktbrief mit positivem Deckungsbeitrag, um die Wirtschaftlichkeit zu pruefen.";
+
+  setAgentStatus("agent-compliance-status", compliancePass ? "Pass" : `${complianceCount}/3`,
+    compliancePass ? "pass" : "warn");
+  document.getElementById("agent-compliance-detail").textContent = compliancePass
+    ? "Lieferant, Rueckgabeprozess und Werbeaussagen sind als geprueft markiert."
+    : `${complianceCount} von 3 Pruefungen bestaetigt. Fehlende Punkte vor dem Start klaeren.`;
+
+  const campaignsHaveEconomics = campaigns.length > 0 && campaigns.every((campaign) =>
+    getCampaignCostInputs(campaign) && (campaign.orders === 0 || getCampaignBreakEvenCac(campaign) !== null));
+  const campaignTotals = campaigns.reduce((totals, campaign) => ({
+    spend: totals.spend + campaign.spend,
+    orders: totals.orders + campaign.orders,
+  }), { spend: 0, orders: 0 });
+  const campaignCac = campaignTotals.orders > 0 ? campaignTotals.spend / campaignTotals.orders : 0;
+  const allowableSpend = campaignsHaveEconomics
+    ? campaigns.reduce((sum, campaign) => sum + campaign.orders * (getCampaignBreakEvenCac(campaign) || 0), 0)
+    : 0;
+  const campaignBreakEven = campaignTotals.orders > 0 ? allowableSpend / campaignTotals.orders : 0;
+  const campaignReady = campaignsHaveEconomics && campaignTotals.orders > 0;
+  const campaignProfit = campaignsHaveEconomics
+    ? campaigns.reduce((sum, campaign) => sum + campaign.revenue
+      - campaign.orders * (campaign.economics.productCost + campaign.economics.feePerOrder)
+      - campaign.revenue * campaign.economics.taxRate / 100
+      - campaign.spend, 0)
+    : null;
+  const campaignLoss = campaignReady && (campaignCac > campaignBreakEven || campaignProfit < 0);
+
+  setAgentStatus("agent-campaign-status", campaignLoss ? "Verlust-Risiko" : campaignReady ? "Daten da" : "Wartet",
+    campaignLoss ? "stop" : campaignReady ? "pass" : "");
+  document.getElementById("agent-campaign-detail").textContent = campaignReady
+    ? `Gemessener CAC ${eur.format(campaignCac)} gegen historischen Break-even ${eur.format(campaignBreakEven)}.`
+    : campaigns.length
+      ? "Kampagnen erfasst, aber fuer einen CAC-Vergleich fehlen gueltige Produktannahmen oder Bestellungen."
+      : "Noch keine Messdaten. Ohne Kampagnendaten ist keine Leistungsbewertung moeglich.";
+
+  const result = document.getElementById("fusion-result");
+  const status = document.getElementById("fusion-status");
+  let outcome;
+  if (!economicsReady) {
+    outcome = { state: "waiting", status: "Wartet auf Produkt", title: "Noch keine Freigabe", detail: "Lege Produktpreis und Kosten fest. Ohne positiven Deckungsbeitrag ist kein sinnvoller Testplan moeglich." };
+  } else if (!marginPass || !compliancePass) {
+    const blockers = [];
+    if (!marginPass) blockers.push("Zielmarge erreichen");
+    if (!compliancePass) blockers.push("alle Compliance-Pruefungen abschliessen");
+    outcome = { state: "stop", status: "No-Go", title: "Noch nicht starten", detail: `Vor dem Start: ${blockers.join(" und ")}.` };
+  } else if (campaigns.length && !campaignReady) {
+    outcome = { state: "warn", status: "Daten pruefen", title: "Keine Skalierungsfreigabe", detail: "Pruefe Kampagnendaten oder starte einen begrenzten Messtest. Fehlende Daten sind kein Profitnachweis." };
+  } else if (campaignLoss) {
+    outcome = { state: "stop", status: "Pause empfohlen", title: "Kampagnenkosten ueber Break-even", detail: "Werbeausgaben pausieren und Produkt, Angebot oder Kampagne pruefen. Keine automatische Skalierung." };
+  } else if (campaignReady && campaignCac > campaignBreakEven * 0.7) {
+    outcome = { state: "warn", status: "Vorsicht", title: "Unter Break-even, Ziel verfehlt", detail: "Weiter beobachten und nicht aggressiv skalieren; CAC liegt ueber dem konservativen Zielwert." };
+  } else if (campaignReady) {
+    outcome = { state: "go", status: "Begrenzter Test", title: "Kennzahlen im Zielbereich", detail: "CAC liegt unter dem konservativen Zielwert. Nur schrittweise testen und Rueckgaben, Steuern und Fixkosten separat beobachten." };
+  } else {
+    outcome = { state: "go", status: "Nur Teststart", title: "Begrenzten Messtest starten", detail: "Marge und Compliance sind geprueft. Das ist keine Gewinngarantie; sammle erst echte Kampagnendaten und skaliere nicht automatisch." };
+  }
+  result.dataset.state = outcome.state;
+  status.textContent = outcome.status;
+  document.getElementById("fusion-title").textContent = outcome.title;
+  document.getElementById("fusion-detail").textContent = outcome.detail;
+}
+
+function getCampaignCostInputs(campaign) {
+  const economics = campaign?.economics;
+  return economics
+    && Number.isFinite(economics.productCost)
+    && Number.isFinite(economics.feePerOrder)
+    && Number.isFinite(economics.taxRate);
+}
+
+function getCampaignBreakEvenCac(campaign) {
+  if (!getCampaignCostInputs(campaign)) return null;
+  if (campaign.orders <= 0) return null;
+  const revenuePerOrder = campaign.revenue / campaign.orders;
+  if (!Number.isFinite(revenuePerOrder) || revenuePerOrder <= 0) return null;
+  return revenuePerOrder * (1 - campaign.economics.taxRate / 100)
+    - campaign.economics.productCost
+    - campaign.economics.feePerOrder;
+}
+
+function setAgentStatus(id, text, stateName) {
+  const element = document.getElementById(id);
+  element.textContent = text;
+  element.className = `agent-status ${stateName}`;
 }
 
 document.getElementById("campaign-form").addEventListener("submit", (event) => {
@@ -269,6 +377,11 @@ document.getElementById("campaign-form").addEventListener("submit", (event) => {
   }
   if (campaign.orders > 0 && campaign.revenue <= 0) {
     error.textContent = "Bei erfassten Bestellungen muss der Umsatz groesser als 0 sein.";
+    error.hidden = false;
+    return;
+  }
+  if (campaign.orders === 0 && campaign.revenue > 0) {
+    error.textContent = "Umsatz ohne erfasste Bestellung kann nicht fuer Gewinn und CAC ausgewertet werden.";
     error.hidden = false;
     return;
   }
