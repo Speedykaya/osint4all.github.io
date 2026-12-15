@@ -199,27 +199,38 @@ document.getElementById("reset-data").addEventListener("click", () => {
 });
 
 document.getElementById("export-report").addEventListener("click", () => {
-  if (!state.product) return;
+  if (!state.product) {
+    toast("Zuerst einen Produktbrief erzeugen");
+    return;
+  }
 
-  const report = {
-    exportedAt: new Date().toISOString(),
-    product: state.product,
-    calculation: state.calculation,
-    compliance: {
-      supplierVerified: Boolean(state.supplierVerified),
-      returnsDefined: Boolean(state.returnsDefined),
-      claimsVerified: Boolean(state.claimsVerified),
-    },
-    tasks: state.tasks || {},
-  };
-  const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "profitpilot-brief.json";
-  link.click();
-  URL.revokeObjectURL(url);
-  toast("Brief exportiert");
+  try {
+    const report = {
+      exportedAt: new Date().toISOString(),
+      product: state.product,
+      calculation: state.calculation,
+      compliance: {
+        supplierVerified: Boolean(state.supplierVerified),
+        returnsDefined: Boolean(state.returnsDefined),
+        claimsVerified: Boolean(state.claimsVerified),
+      },
+      tasks: state.tasks || {},
+    };
+    const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "profitpilot-brief.json";
+    link.hidden = true;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+    toast("Brief exportiert");
+  } catch (error) {
+    console.error("ProfitPilot export failed", error);
+    toast("Export fehlgeschlagen");
+  }
 });
 
 if (state.product) {
