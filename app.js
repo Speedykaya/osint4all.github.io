@@ -178,6 +178,12 @@ function renderCampaigns() {
       - campaign.revenue * campaign.economics.taxRate / 100
       - campaign.spend, 0)
     : null;
+  const totalBreakEvenSpend = allHaveEconomics
+    ? campaigns.reduce((sum, campaign) => sum + campaign.orders * campaign.economics.breakEvenCac, 0)
+    : 0;
+  const totalTargetSpend = totalBreakEvenSpend * 0.7;
+  const weightedBreakEvenCac = totals.orders > 0 ? totalBreakEvenSpend / totals.orders : 0;
+  const weightedTargetCac = totals.orders > 0 ? totalTargetSpend / totals.orders : 0;
 
   document.getElementById("campaign-cac").textContent = totals.orders > 0 ? eur.format(totals.spend / totals.orders) : "--";
   document.getElementById("campaign-conversion").textContent = totals.clicks > 0 ? `${(totals.orders / totals.clicks * 100).toFixed(2)}%` : "--";
@@ -216,22 +222,17 @@ function renderCampaigns() {
 
   document.getElementById("campaign-empty").hidden = campaigns.length > 0;
   const decision = document.getElementById("campaign-decision");
-  const price = Number(calculation.price) || 0;
-  const contribution = Number(calculation.contribution) || 0;
-  const targetCac = contribution * 0.7;
   if (!campaigns.length) {
     decision.textContent = "Erfasse Kampagnendaten fuer eine Auswertung.";
-  } else if (!price || contribution <= 0) {
+  } else if (!allHaveEconomics || campaigns.some((campaign) => campaign.economics.breakEvenCac <= 0)) {
     decision.textContent = "Lege zuerst ein Produkt mit positivem Deckungsbeitrag an. Der Gewinn kann sonst nicht sinnvoll geschaetzt werden.";
   } else if (!totals.orders) {
     decision.textContent = "Noch keine Bestellungen erfasst. Nicht automatisch weiter skalieren; pruefe Zielgruppe, Angebot und Checkout.";
-  } else if (!campaigns.every((campaign) => campaign.economics)) {
-    decision.textContent = "Lege zuerst dein Produkt an. Ohne Produktkosten ist keine sinnvolle Gewinnschaetzung moeglich.";
   } else {
     const cac = totals.spend / totals.orders;
-    if (cac > contribution) {
+    if (cac > weightedBreakEvenCac) {
       decision.textContent = "CAC liegt ueber dem Break-even. Werbeausgaben pausieren und Angebot oder Kampagne pruefen.";
-    } else if (cac <= targetCac) {
+    } else if (cac <= weightedTargetCac) {
       decision.textContent = "CAC liegt im konservativen Zielbereich. Erst nach ausreichenden Daten vorsichtig weiter testen.";
     } else {
       decision.textContent = "CAC ist unter Break-even, aber ueber dem Zielwert. Daten weiter beobachten und nicht aggressiv skalieren.";
@@ -256,10 +257,16 @@ document.getElementById("campaign-form").addEventListener("submit", (event) => {
       productCost: Number(state.calculation.productCost),
       feePerOrder: Number(state.calculation.fees),
       taxRate: Number(state.calculation.taxRate),
+      breakEvenCac: Number(state.calculation.contribution),
     } : null,
   };
   const error = document.getElementById("campaign-error");
   if (!Array.isArray(state.campaigns)) state.campaigns = [];
+  if (![campaign.spend, campaign.clicks, campaign.orders, campaign.revenue].every(Number.isFinite)) {
+    error.textContent = "Bitte pruefe Datum, Ausgaben, Klicks, Bestellungen und Umsatz.";
+    error.hidden = false;
+    return;
+  }
   if (campaign.orders > 0 && campaign.revenue <= 0) {
     error.textContent = "Bei erfassten Bestellungen muss der Umsatz groesser als 0 sein.";
     error.hidden = false;
