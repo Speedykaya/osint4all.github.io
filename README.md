@@ -8,6 +8,7 @@ ProfitPilot ist ein lokaler Dropshipping-Operations-Agent fuer:
 - Produkt- und Zielgruppen-Briefs
 - Deckungsbeitrag, Marge und maximale CAC
 - manuelle Kampagnenauswertung mit CAC, Conversion, ROAS und Gewinnschaetzung
+- Agenten-Fusion aus Margen-, Compliance- und Kampagnenpruefung mit transparenter Gesamtempfehlung
 - einen 7-Tage-Validierungsplan
 - Lieferanten-, Rueckgabe- und Werbeaussagen-Compliance vor dem Start
 
@@ -15,6 +16,7 @@ Die Anwendung laeuft statisch ueber `index.html`. Fortschritt und Eingaben werde
 
 ProfitPilot gibt keine Gewinngarantie; Startentscheidungen bleiben bewusst von echten Margen, Lieferantenchecks und transparenten Werbeaussagen abhaengig.
 Kampagnenwerte werden manuell erfasst. Gewinnschaetzungen beruhen auf den zum Erfassungszeitpunkt gespeicherten Kostenannahmen und beruecksichtigen keine Rueckgaben oder Fixkosten.
+Die Agenten-Fusion ist lokal und regelbasiert; sie recherchiert keine Marktdaten und fuehrt keine Aktionen in Shops oder Werbekonten aus.
 
 ## THROWAWAY CONTACT
 

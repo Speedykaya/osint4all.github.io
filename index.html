@@ -18,6 +18,7 @@
       <button class="nav-item active" data-view="brief">Uebersicht</button>
       <button class="nav-item" data-view="products">Produkte finden</button>
       <button class="nav-item" data-view="campaigns">Kampagnen</button>
+      <button class="nav-item" data-view="fusion">Agenten-Fusion</button>
       <button class="nav-item" data-view="calculator">Gewinnrechner</button>
       <button class="nav-item" data-view="playbook">Startplan</button>
     </nav>
@@ -158,7 +159,7 @@
       <article class="panel">
         <p class="eyebrow">REALE KAMPAGNENDATEN</p>
         <h2>Ergebnisse eintragen und Werbetests auswerten</h2>
-        <p class="muted-copy">Manuelle Eingabe, keine Verbindung zu Werbeplattformen. Der Gewinn ist eine Schaetzung vor Rueckgaben und Fixkosten.</p>
+        <p class="muted-copy">Manuelle Eingabe, keine Verbindung zu Werbeplattformen. Der Gewinn ist eine Schaetzung vor Rueckgaben und Fixkosten. Bestellungen pro Klick koennen bei Wiederholungskaeufen ueber 100% liegen und sind keine eindeutige Nutzer-Conversion.</p>
         <form id="campaign-form" class="form-grid campaign-form">
           <label>Datum
             <input id="campaign-date" name="date" type="date" required>
@@ -181,7 +182,7 @@
       </article>
       <div class="results-grid campaign-results">
         <div><span>Gemessener CAC</span><strong id="campaign-cac">--</strong></div>
-        <div><span>Conversion</span><strong id="campaign-conversion">--</strong></div>
+        <div><span>Bestellungen / Klicks</span><strong id="campaign-conversion">--</strong></div>
         <div><span>ROAS</span><strong id="campaign-roas">--</strong></div>
         <div><span>Geschaetzter Gewinn nach Ads</span><strong id="campaign-profit">--</strong></div>
       </div>
@@ -195,6 +196,44 @@
         </div>
         <p id="campaign-empty" class="empty-note">Noch keine Kampagnendaten erfasst.</p>
         <p id="campaign-decision" class="decision-note" aria-live="polite">Erfasse Kampagnendaten fuer eine Auswertung.</p>
+      </article>
+    </section>
+
+    <section class="view" id="fusion-view">
+      <article class="panel fusion-intro">
+        <p class="eyebrow">GEMEINSAME ENTSCHEIDUNG</p>
+        <h2>Fachpruefungen zusammenfuehren</h2>
+        <p class="muted-copy">Drei lokale, regelbasierte Pruefer werten deine gespeicherten Angaben aus. Es gibt keine automatische Webrecherche und keine Gewinngarantie.</p>
+      </article>
+      <div class="agent-grid">
+        <article class="panel agent-card" data-agent="economics">
+          <div class="agent-card-heading"><span class="agent-icon">01</span><span class="agent-status" id="agent-economics-status">Wartet</span></div>
+          <p class="eyebrow">MARGEN-AGENT</p>
+          <h3>Produktwirtschaftlichkeit</h3>
+          <p id="agent-economics-detail" class="muted-copy">Erstelle einen Produktbrief, um Preis, Kosten und Zielmarge zu pruefen.</p>
+        </article>
+        <article class="panel agent-card" data-agent="compliance">
+          <div class="agent-card-heading"><span class="agent-icon">02</span><span class="agent-status" id="agent-compliance-status">Wartet</span></div>
+          <p class="eyebrow">COMPLIANCE-AGENT</p>
+          <h3>Lieferant und Kundenschutz</h3>
+          <p id="agent-compliance-detail" class="muted-copy">Pruefe Lieferant, Rueckgabeprozess und Werbeaussagen im Produktbereich.</p>
+        </article>
+        <article class="panel agent-card" data-agent="campaign">
+          <div class="agent-card-heading"><span class="agent-icon">03</span><span class="agent-status" id="agent-campaign-status">Wartet</span></div>
+          <p class="eyebrow">KAMPAGNEN-AGENT</p>
+          <h3>Messdaten und CAC</h3>
+          <p id="agent-campaign-detail" class="muted-copy">Erfasse echte Ausgaben, Bestellungen und Umsaetze, um CAC und Ergebnis zu bewerten.</p>
+        </article>
+      </div>
+      <article class="panel fusion-result" id="fusion-result" data-state="waiting">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">ORCHESTRATOR</p>
+            <h2 id="fusion-title">Noch keine gemeinsame Empfehlung</h2>
+          </div>
+          <span class="status-dot" id="fusion-status">Wartet auf Daten</span>
+        </div>
+        <p id="fusion-detail" class="muted-copy">Erstelle einen Produktbrief und vervollstaendige die Pruefungen. Bis dahin keine Skalierungsempfehlung.</p>
       </article>
     </section>
 
