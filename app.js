@@ -150,6 +150,12 @@ function renderProductOutput() {
     <strong>Naechster Schritt</strong>
     <span>Zwei Angebote einholen, Muster bestellen und vor dem Ad-Test Versandzeit, Qualitaet und Rueckgabe schriftlich bestaetigen.</span>
   `;
+
+  const exportButton = document.getElementById("export-report");
+  exportButton.hidden = false;
+  exportButton.classList.toggle("ready", readyToStart);
+  document.getElementById("readiness-status").textContent = readyToStart ? "Go" : "No-Go";
+  document.getElementById("readiness-status").classList.toggle("go", readyToStart);
 }
 
 ["calc-price", "calc-cost", "calc-fees", "calc-taxes"].forEach((id) => {
@@ -186,8 +192,34 @@ function escapeHtml(value) {
 }
 
 document.getElementById("reset-data").addEventListener("click", () => {
-  localStorage.removeItem("profitpilot-state");
-  location.reload();
+  if (window.confirm("Alle lokalen ProfitPilot-Daten zuruecksetzen?")) {
+    localStorage.removeItem("profitpilot-state");
+    location.reload();
+  }
+});
+
+document.getElementById("export-report").addEventListener("click", () => {
+  if (!state.product) return;
+
+  const report = {
+    exportedAt: new Date().toISOString(),
+    product: state.product,
+    calculation: state.calculation,
+    compliance: {
+      supplierVerified: Boolean(state.supplierVerified),
+      returnsDefined: Boolean(state.returnsDefined),
+      claimsVerified: Boolean(state.claimsVerified),
+    },
+    tasks: state.tasks || {},
+  };
+  const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "profitpilot-brief.json";
+  link.click();
+  URL.revokeObjectURL(url);
+  toast("Brief exportiert");
 });
 
 if (state.product) {
